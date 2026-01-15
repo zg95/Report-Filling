@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import List
 import traceback
+import os
 
 from flask import Flask, Response, flash, redirect, render_template, request, send_file, url_for
 
@@ -118,10 +119,13 @@ def create_app() -> Flask:
     return app
 
 
+app = create_app()
+
+
 if __name__ == "__main__":
     # Debug-friendly local run:
     # - http://127.0.0.1:5000
-    app = create_app()
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)
 
 

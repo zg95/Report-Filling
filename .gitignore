@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+.env
+.flaskenv
+*.xlsx
+!工作日报.xlsx
+.vscode/
+.idea/
+

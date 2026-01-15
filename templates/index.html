@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>工作日报生成器</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>工作日报生成器</h1>
+        <p class="sub">根据内容生成日报</p>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <section class="alerts">
+        {% for category, message in messages %}
+        <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </section>
+      {% endif %} {% endwith %}
+
+      <form
+        class="card"
+        id="mainForm"
+        method="post"
+        action="{{ url_for('generate') }}"
+      >
+        <div class="row">
+          <label class="label">
+            标题（写到 A1）
+            <input
+              name="title"
+              class="input"
+              placeholder="例如：06-某某-2026年01月工作日报"
+              value="{{ default_title }}"
+            />
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="label">
+            粘贴整段字符串（可选：用于自动解析成表格，解析后你还能继续编辑）
+            <textarea
+              name="raw_text"
+              class="textarea"
+              rows="10"
+              placeholder="把你的日报整段文本粘贴到这里，然后点“解析到表格”"
+            >
+{{ raw_text }}</textarea
+            >
+          </label>
+        </div>
+
+        <div class="actions actions-top">
+          <button class="btn" type="button" onclick="submitParse()">
+            解析到表格
+          </button>
+          <button class="btn btn-primary" type="submit">生成并下载 xlsx</button>
+        </div>
+
+        <div class="table-head">
+          <div>日期（A列）</div>
+          <div>单位/分类（B列，可空）</div>
+          <div>工作内容（C列）</div>
+          <div>页数/数量（D列，可空）</div>
+        </div>
+
+        <div id="rows">
+          {% for r in default_rows %}
+          <div class="table-row">
+            <input
+              class="input"
+              name="date[]"
+              placeholder="例如：1.15 或 2026-01-15"
+              value="{{ r.date }}"
+            />
+            <input
+              class="input"
+              name="unit[]"
+              placeholder="可不填"
+              value="{{ r.unit }}"
+            />
+            <textarea
+              class="input input-content"
+              name="content[]"
+              placeholder="请输入工作内容"
+              rows="1"
+            >
+{{ r.content }}</textarea
+            >
+            <input
+              class="input"
+              name="count[]"
+              placeholder="可不填"
+              value="{{ r.count }}"
+            />
+            <button
+              class="btn btn-ghost"
+              type="button"
+              onclick="removeRow(this)"
+            >
+              删除
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="button" onclick="addRow()">
+            + 新增一行
+          </button>
+          <button class="btn btn-primary" type="submit">生成并下载 xlsx</button>
+        </div>
+      </form>
+    </main>
+
+    <script>
+      function autoResizeTextarea(el) {
+        if (!el) return;
+        // Reset then fit to content
+        el.style.height = "auto";
+        // Cap the auto-grow so a single row doesn't become huge
+        const max = 220; // px
+        const next = Math.min(el.scrollHeight, max);
+        el.style.height = `${next}px`;
+      }
+
+      function wireContentTextareas(root) {
+        const scope = root || document;
+        const list = scope.querySelectorAll('textarea[name="content[]"]');
+        list.forEach((el) => {
+          // Avoid double-binding in case of future calls
+          if (el.dataset.autoresizeBound === "1") return;
+          el.dataset.autoresizeBound = "1";
+          el.addEventListener("input", () => autoResizeTextarea(el));
+          // Initial sizing
+          autoResizeTextarea(el);
+        });
+      }
+
+      function submitParse() {
+        const form = document.getElementById("mainForm");
+        const old = form.action;
+        form.action = "{{ url_for('parse') }}";
+        form.submit();
+        form.action = old;
+      }
+
+      function addRow() {
+        const rows = document.getElementById("rows");
+        const div = document.createElement("div");
+        div.className = "table-row";
+        div.innerHTML = `
+          <input class="input" name="date[]" placeholder="例如：1.15 或 2026-01-15" />
+          <input class="input" name="unit[]" placeholder="可不填" />
+          <textarea class="input input-content" name="content[]" placeholder="请输入工作内容" rows="1"></textarea>
+          <input class="input" name="count[]" placeholder="可不填" />
+          <button class="btn btn-ghost" type="button" onclick="removeRow(this)">删除</button>
+        `;
+        rows.appendChild(div);
+        wireContentTextareas(div);
+      }
+
+      function removeRow(btn) {
+        const row = btn.closest(".table-row");
+        if (!row) return;
+        row.remove();
+      }
+
+      // init
+      wireContentTextareas();
+    </script>
+  </body>
+</html>
